@@ -1,23 +1,31 @@
 package com.cefet.ds_guia12.controllers;
 
+import org.hibernate.Hibernate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 import com.cefet.ds_guia12.dto.UsuarioCadastroDTO;
+import com.cefet.ds_guia12.dto.UsuarioCompletoDTO;
 import com.cefet.ds_guia12.dto.UsuarioDTO;
+import com.cefet.ds_guia12.entity.Pessoa;
+import com.cefet.ds_guia12.entity.Usuario;
+import com.cefet.ds_guia12.repositories.UsuarioRepository;
 import com.cefet.ds_guia12.security.UsuarioDetails;
 import com.cefet.ds_guia12.services.UsuarioService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.persistence.EntityNotFoundException;
+
 import java.util.List;
 
 @RestController
 @RequestMapping("/usuarios")
 @Tag(name = "Usuários", description = "Gerenciamento de usuários")
 public class UsuarioController {
-
+    @Autowired
+    private UsuarioRepository usuarioRepository;
     @Autowired
     private UsuarioService usuarioService;
 
@@ -77,4 +85,19 @@ public class UsuarioController {
         boolean existe = usuarioService.existsByLogin(login);
         return ResponseEntity.ok(existe);
     }
+
+    @GetMapping("/{id}/completo")
+@Operation(summary = "Buscar usuário com dados completos")
+public ResponseEntity<UsuarioCompletoDTO> findUsuarioCompleto(@PathVariable Long id) {
+    Usuario usuario = usuarioRepository.findById(id)
+        .orElseThrow(() -> new EntityNotFoundException("Usuário não encontrado"));
+    
+    // Carrega os dados da pessoa se for LAZY
+    Pessoa pessoa = usuario.getPessoa();
+    if (pessoa != null) {
+        Hibernate.initialize(pessoa); // Força o carregamento se for LAZY
+    }
+    
+    return ResponseEntity.ok(new UsuarioCompletoDTO(usuario));
+}
 }
